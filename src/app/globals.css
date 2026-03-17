@@ -4,36 +4,48 @@
 
 @layer base {
   :root {
-    /* Primary: #007150 (Company Green) - HSL: 162.5, 100%, 22.2% */
-    --background: 37.5 41.7% 96.5%; /* #FAF7F2 Cream */
-    --foreground: 162.5 40% 10%;
+    --background: 40 25% 97.3%; /* #FAF8F4 cream */
+    --foreground: 153 21% 14%; /* #1C2B24 t1 */
     
     --card: 0 0% 100%;
-    --card-foreground: 162.5 40% 10%;
+    --card-foreground: 153 21% 14%;
     
     --popover: 0 0% 100%;
-    --popover-foreground: 162.5 40% 10%;
+    --popover-foreground: 153 21% 14%;
     
-    --primary: 162.5 100% 22.2%;
+    --primary: 162 100% 22%; /* #007150 g5 */
     --primary-foreground: 0 0% 100%;
     
-    --secondary: 37.5 20% 92.5%; /* #F0EDE8 Warm Gray */
-    --secondary-foreground: 162.5 100% 15%;
+    --secondary: 146 50% 95%; /* #EDFAF4 g0 */
+    --secondary-foreground: 162 100% 22%;
     
-    --muted: 37.5 20% 92.5%;
-    --muted-foreground: 162.5 20% 40%;
+    --muted: 153 10% 59%; /* #8BA399 t3 */
+    --muted-foreground: 153 13% 34%; /* #4A6155 t2 */
     
-    --accent: 37.5 56.4% 58.0%; /* #D4A853 Soft Gold */
-    --accent-foreground: 162.5 100% 10%;
+    --accent: 155 46% 83%; /* #C2E8D8 g1 */
+    --accent-foreground: 162 100% 22%;
     
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 0 72% 51%; /* #DC2626 */
+    --destructive-foreground: 0 0% 100%;
     
-    --border: 37.5 20% 90%;
-    --input: 37.5 20% 90%;
-    --ring: 162.5 100% 22.2%;
+    --border: 36 12% 89%; /* #E8E4DE bdr */
+    --input: 36 12% 89%;
+    --ring: 162 100% 22%;
     
-    --radius: 12px;
+    --radius: 20px;
+
+    /* Custom Brand Colors (for use with Tailwind) */
+    --g9: #002E1E;
+    --g7: #005A3F;
+    --g5: #007150;
+    --g3: #3A9E78;
+    --g1: #C2E8D8;
+    --g0: #EDFAF4;
+    --bdr: #E8E4DE;
+    --bdr2: #D4CECC;
+    --t1: #1C2B24;
+    --t2: #4A6155;
+    --t3: #8BA399;
   }
 }
 
@@ -42,19 +54,55 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground font-body;
-  }
-  h1, h2, h3, h4, h5, h6 {
-    @apply font-headline;
+    @apply bg-background text-foreground font-sans antialiased;
   }
 }
 
-.panel-fade-enter {
-  opacity: 0;
-  transform: translateY(10px);
+@keyframes pulse-ring {
+  0% { transform: scale(0.33); opacity: 0; }
+  80%, 100% { opacity: 0; }
 }
-.panel-fade-enter-active {
-  opacity: 1;
-  transform: translateY(0);
-  transition: opacity 300ms, transform 300ms;
+
+@keyframes pulse-dot {
+  0% { transform: scale(0.8); }
+  50% { transform: scale(1); }
+  100% { transform: scale(0.8); }
+}
+
+@keyframes recording-pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+
+@keyframes wave-height {
+  0%, 100% { height: 6px; }
+  50% { height: 24px; }
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 2s cubic-bezier(0.455, 0.03, 0.515, 0.955) infinite;
+}
+
+.animate-recording-pulse {
+  animation: recording-pulse 1.2s ease-in-out infinite;
+}
+
+.animate-wave {
+  animation: wave-height 0.8s ease-in-out infinite;
+}
+
+.panel-transition {
+  animation: panel-fade-up 0.35s ease-out forwards;
+}
+
+@keyframes panel-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

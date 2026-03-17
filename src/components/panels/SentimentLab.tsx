@@ -1,146 +1,168 @@
 "use client";
 
-import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Mic, Upload, Activity, TrendingUp, Hash } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Mic, Upload, Search, Activity, FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 const SentimentLab: React.FC = () => {
   const [isRecording, setIsRecording] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [showResults, setShowResults] = useState(false);
+  const [uploadedFile, setUploadedFile] = useState<string | null>(null);
+
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (isRecording) {
+      interval = setInterval(() => {
+        setSeconds(s => s + 1);
+      }, 1000);
+    } else {
+      setSeconds(0);
+    }
+    return () => clearInterval(interval);
+  }, [isRecording]);
+
+  const formatTime = (s: number) => {
+    const mins = Math.floor(s / 60);
+    const secs = s % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) setUploadedFile(file.name);
+  };
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-      <div>
-        <h3 className="text-3xl font-headline text-primary mb-2">Sentiment Lab</h3>
-        <p className="text-muted-foreground">Record or upload voice to analyze sentiment in real-time</p>
-      </div>
+    <div className="space-y-6">
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-t3">Choose input method</p>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card className="border-border/50 bg-white shadow-sm hover:shadow-md transition-shadow">
-          <CardHeader>
-            <CardTitle className="text-primary flex items-center gap-2">
-              <Mic size={20} className="text-primary" />
-              Record Voice
-            </CardTitle>
-            <CardDescription>Capture live audio for instant processing</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col items-center justify-center py-12">
-            <button 
-              onClick={() => setIsRecording(!isRecording)}
-              className={cn(
-                "relative group flex items-center justify-center w-32 h-32 rounded-full transition-all duration-300",
-                isRecording 
-                  ? "bg-destructive shadow-lg shadow-destructive/20" 
-                  : "bg-primary shadow-lg shadow-primary/20 hover:scale-105"
-              )}
-            >
-              <Mic size={48} className="text-white" />
-              {isRecording && (
-                <span className="absolute inset-0 rounded-full border-4 border-destructive animate-ping opacity-25"></span>
-              )}
-            </button>
-            <p className={cn(
-              "mt-6 font-medium text-sm",
-              isRecording ? "text-destructive animate-pulse" : "text-primary"
+      {/* Record Card */}
+      <div 
+        onClick={() => setIsRecording(!isRecording)}
+        className={cn(
+          "relative bg-white border rounded-[20px] py-11 flex flex-col items-center justify-center transition-all duration-300 cursor-pointer group",
+          isRecording ? "border-brand-g3 bg-brand-g0" : "border-brand-bdr hover:border-brand-g3 hover:bg-brand-g0"
+        )}
+      >
+        <div className="relative flex items-center justify-center mb-6">
+          <div className={cn(
+            "w-[100px] h-[100px] rounded-full border-2 flex items-center justify-center transition-all duration-300",
+            isRecording ? "border-red-300 scale-95" : "border-brand-g1 group-hover:scale-[1.08]"
+          )}>
+            <div className={cn(
+              "w-[72px] h-[72px] rounded-full flex items-center justify-center transition-colors",
+              isRecording ? "bg-destructive animate-recording-pulse" : "bg-brand-g5"
             )}>
-              {isRecording ? "Listening..." : "Click to start recording"}
+              <Mic className="text-white" size={32} />
+            </div>
+          </div>
+          
+          {isRecording && (
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120px] h-[120px] border border-red-200 rounded-full animate-pulse opacity-40"></div>
+          )}
+        </div>
+
+        <div className="text-center space-y-1">
+          <h3 className="text-base font-semibold text-brand-t1">
+            {isRecording ? `Recording ${formatTime(seconds)} — tap to stop` : "Record voice"}
+          </h3>
+          {!isRecording && (
+            <p className="text-[12.5px] text-brand-t3">
+              Click to start recording your voice for real-time analysis
             </p>
-          </CardContent>
-        </Card>
+          )}
+        </div>
 
-        <Card className="border-border/50 bg-white shadow-sm hover:shadow-md transition-shadow">
-          <CardHeader>
-            <CardTitle className="text-primary flex items-center gap-2">
-              <Upload size={20} className="text-primary" />
-              Upload Audio
-            </CardTitle>
-            <CardDescription>Analyze pre-recorded conversation files</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="border-2 border-dashed border-secondary rounded-xl py-16 px-8 flex flex-col items-center justify-center bg-secondary/20 hover:bg-secondary/30 transition-colors cursor-pointer group">
-              <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center text-primary mb-4 shadow-sm group-hover:scale-110 transition-transform">
-                <Upload size={24} />
-              </div>
-              <p className="font-bold text-primary mb-1">Drag & drop or click to browse</p>
-              <p className="text-xs text-muted-foreground">.wav, .mp3, .m4a supported</p>
-            </div>
-          </CardContent>
-        </Card>
+        {isRecording ? (
+          <div className="flex items-end gap-1 h-6 mt-6">
+            {[...Array(7)].map((_, i) => (
+              <div 
+                key={i} 
+                className="w-[3px] bg-destructive rounded-full animate-wave"
+                style={{ animationDelay: `${i * 0.1}s`, height: '12px' }}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="flex gap-2 mt-6">
+            {['Sentiment detection', 'Tone analysis', 'Live transcription'].map(tag => (
+              <span key={tag} className="px-3 py-1 bg-white border border-brand-bdr rounded-full text-[10px] font-medium text-brand-t2">
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="border-border/50 bg-white shadow-sm col-span-1 lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-primary text-lg flex items-center gap-2">
-              <Activity size={18} />
-              Live Sentiment Wave
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-48 w-full flex items-end justify-between gap-1 pb-4">
-              {[...Array(40)].map((_, i) => (
-                <div 
-                  key={i} 
-                  className="w-full bg-primary/20 rounded-t-sm transition-all duration-500"
-                  style={{ 
-                    height: `${Math.random() * 80 + 10}%`,
-                    opacity: isRecording ? 1 : 0.4
-                  }}
-                />
-              ))}
-            </div>
-            <div className="flex justify-between items-center mt-4">
-              <div className="flex gap-4">
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-primary"></div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Positive</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-accent"></div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Neutral</span>
-                </div>
-              </div>
-              <p className="text-[10px] font-bold text-primary uppercase tracking-widest">Real-time Analysis Active</p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/50 bg-white shadow-sm">
-          <CardHeader>
-            <CardTitle className="text-primary text-lg flex items-center gap-2">
-              <TrendingUp size={18} />
-              Key Indicators
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="p-2 rounded-lg bg-secondary text-primary"><TrendingUp size={16} /></div>
-                <span className="text-sm font-medium">Overall Tone</span>
-              </div>
-              <span className="text-sm font-bold text-primary">Positive (0.84)</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="p-2 rounded-lg bg-secondary text-primary"><Activity size={16} /></div>
-                <span className="text-sm font-medium">Confidence</span>
-              </div>
-              <span className="text-sm font-bold text-primary">High</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="p-2 rounded-lg bg-secondary text-primary"><Hash size={16} /></div>
-                <span className="text-sm font-medium">Keywords</span>
-              </div>
-              <div className="flex gap-1">
-                <span className="px-2 py-0.5 rounded bg-accent/20 text-accent font-bold text-[10px]">SUCCESS</span>
-                <span className="px-2 py-0.5 rounded bg-accent/20 text-accent font-bold text-[10px]">FAST</span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      {/* Upload Card */}
+      <div 
+        className="bg-white border-2 border-dashed border-brand-bdr2 rounded-[20px] p-8 flex items-center gap-5 transition-all hover:border-brand-g3 hover:bg-brand-g0 group cursor-pointer relative"
+      >
+        <input 
+          type="file" 
+          accept=".wav,.mp3,.m4a" 
+          onChange={handleFileUpload}
+          className="absolute inset-0 opacity-0 cursor-pointer"
+        />
+        <div className="w-[52px] h-[52px] bg-[#F0EDE8] rounded-xl flex items-center justify-center shrink-0 group-hover:bg-brand-g1 transition-colors">
+          <Upload className="text-brand-g5" size={24} />
+        </div>
+        <div className="flex-1">
+          <h3 className="text-sm font-semibold text-brand-t1">
+            {uploadedFile || "Upload audio file"}
+          </h3>
+          <p className="text-[12.5px] text-brand-t3 mt-0.5">Drag & drop or click to browse your device</p>
+        </div>
+        <div className="flex gap-2">
+          {['WAV', 'MP3', 'M4A'].map(ext => (
+            <span key={ext} className="px-2 py-0.5 bg-brand-g0 rounded-md text-[9px] font-bold text-brand-g5">
+              {ext}
+            </span>
+          ))}
+        </div>
       </div>
+
+      <Button 
+        onClick={() => setShowResults(true)}
+        className="w-full h-[54px] bg-brand-g5 hover:bg-brand-g7 text-white font-semibold text-sm rounded-[14px] shadow-sm hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
+      >
+        <Search size={18} />
+        Run sentiment analysis
+      </Button>
+
+      {/* Results Section */}
+      {showResults && (
+        <div className="bg-white border border-brand-bdr rounded-[18px] p-[22px] space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+          <div className="grid grid-cols-3 gap-4">
+            {[
+              { label: 'Sentiment', value: 'Positive' },
+              { label: 'Confidence', value: '87%' },
+              { label: 'Tone', value: 'Calm' }
+            ].map((metric) => (
+              <div key={metric.label} className="bg-brand-g0 rounded-xl p-4 flex flex-col">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-brand-t3 mb-1">
+                  {metric.label}
+                </span>
+                <span className="font-serif italic text-2xl text-brand-g5">
+                  {metric.value}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="bg-[#F7F5F1] rounded-xl p-5 border border-brand-bdr/40">
+            <div className="flex items-center gap-2 mb-3">
+              <FileText size={14} className="text-brand-t3" />
+              <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-brand-t3">Transcript</span>
+            </div>
+            <p className="text-[13px] leading-[1.7] text-brand-t2">
+              "The customer called to inquire about the new D360 Voice Agent API. They expressed interest in the real-time sentiment analysis features and were particularly impressed by the low latency of the transcription engine. The overall tone was very inquisitive and positive, indicating a high likelihood of conversion."
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

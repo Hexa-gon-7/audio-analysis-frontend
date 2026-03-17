@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Mic, Phone, FileText } from 'lucide-react';
+import { Mic, Phone, FileText, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export type PanelId = 'sentiment' | 'dialer' | 'transcribe';
@@ -13,21 +13,28 @@ interface SidebarProps {
 
 const Sidebar: React.FC<SidebarProps> = ({ activePanel, setActivePanel }) => {
   const navItems = [
-    { id: 'sentiment' as PanelId, label: 'Sentiment Lab', icon: Mic },
-    { id: 'dialer' as PanelId, label: 'Agent Dialer', icon: Phone },
-    { id: 'transcribe' as PanelId, label: 'Transcribe Pro', icon: FileText },
+    { id: 'sentiment' as PanelId, label: 'Sentiment Lab', sub: 'Voice analysis', icon: Mic, badge: 'Live' },
+    { id: 'dialer' as PanelId, label: 'Agent Dialer', sub: 'AI calls', icon: Phone, badge: '3' },
+    { id: 'transcribe' as PanelId, label: 'Transcribe Pro', sub: 'Call transcripts', icon: FileText, badge: '12' },
   ];
 
   return (
-    <aside className="fixed left-0 top-0 h-screen w-[280px] bg-white border-l-4 border-primary shadow-sm z-50 flex flex-col">
-      <div className="p-8 pb-12">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-3xl font-headline text-primary tracking-tight">D360</h1>
-          <p className="text-xs font-bold tracking-[0.2em] text-accent uppercase">Voice Agent</p>
+    <aside className="w-[256px] h-screen bg-white border-r border-brand-bdr flex flex-col shrink-0">
+      {/* Top Section */}
+      <div className="p-6 pt-8">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 bg-brand-g5 rounded-lg flex items-center justify-center">
+            <Zap className="text-white fill-white" size={20} />
+          </div>
+          <div>
+            <h1 className="font-serif italic text-[22px] leading-none text-brand-t1">D360</h1>
+            <p className="text-[9px] font-semibold tracking-[0.1em] text-brand-t3 mt-1">VOICE AGENT</p>
+          </div>
         </div>
       </div>
 
-      <nav className="flex-1 px-4 space-y-2">
+      {/* Navigation */}
+      <nav className="flex-1 px-3 mt-4 space-y-1">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activePanel === item.id;
@@ -37,26 +44,45 @@ const Sidebar: React.FC<SidebarProps> = ({ activePanel, setActivePanel }) => {
               key={item.id}
               onClick={() => setActivePanel(item.id)}
               className={cn(
-                "w-full flex items-center gap-3 px-4 py-3.5 rounded-lg transition-all duration-200 group",
+                "w-full flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200 group",
                 isActive 
-                  ? "bg-primary text-white shadow-md shadow-primary/20" 
-                  : "text-muted-foreground hover:bg-secondary hover:text-primary"
+                  ? "bg-brand-g5 text-white" 
+                  : "hover:bg-brand-g0 text-brand-t2 hover:text-brand-g5"
               )}
             >
-              <Icon size={20} className={cn(isActive ? "text-white" : "text-primary group-hover:text-primary")} />
-              <span className="font-medium text-sm">{item.label}</span>
+              <div className={cn(
+                "w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors",
+                isActive ? "bg-white/18" : "bg-[#F0EDE8]"
+              )}>
+                <Icon size={16} className={cn(isActive ? "text-white" : "text-brand-g5")} />
+              </div>
+              <div className="flex-1 text-left min-w-0">
+                <p className="text-[12.5px] font-medium leading-tight truncate">{item.label}</p>
+                <p className={cn("text-[10.5px] mt-0.5 truncate", isActive ? "text-white/70" : "text-brand-t3")}>
+                  {item.sub}
+                </p>
+              </div>
+              <div className={cn(
+                "px-2 py-0.5 rounded-full text-[10px] font-semibold",
+                isActive ? "bg-white/20 text-white" : "bg-brand-g0 text-brand-g5"
+              )}>
+                {item.badge}
+              </div>
             </button>
           );
         })}
       </nav>
 
-      <div className="p-8 border-t border-border">
-        <div className="bg-secondary/50 rounded-xl p-4 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center text-white font-bold text-xs">JD</div>
-          <div>
-            <p className="text-xs font-bold text-primary">John Doe</p>
-            <p className="text-[10px] text-muted-foreground">Admin Portal</p>
+      {/* Footer */}
+      <div className="p-6 border-t border-brand-bdr">
+        <div className="flex items-center gap-3">
+          <div className="relative flex items-center justify-center">
+            <div className="w-1.5 h-1.5 bg-brand-g5 rounded-full z-10"></div>
+            <div className="absolute w-4 h-4 border border-brand-g5 rounded-full animate-pulse-ring opacity-50"></div>
           </div>
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-g5">
+            System online
+          </span>
         </div>
       </div>
     </aside>

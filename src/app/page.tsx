@@ -13,46 +13,40 @@ export default function Home() {
   const renderPanel = () => {
     switch (activePanel) {
       case 'sentiment':
-        return <SentimentLab />;
+        return <SentimentLab key="sentiment" />;
       case 'dialer':
-        return <AgentDialer />;
+        return <AgentDialer key="dialer" />;
       case 'transcribe':
-        return <TranscribePro />;
+        return <TranscribePro key="transcribe" />;
       default:
-        return <SentimentLab />;
+        return <SentimentLab key="sentiment" />;
     }
   };
 
-  const getSectionName = () => {
+  const getPageInfo = () => {
     switch (activePanel) {
-      case 'sentiment': return 'Sentiment Lab';
-      case 'dialer': return 'Agent Dialer';
-      case 'transcribe': return 'Transcribe Pro';
-      default: return 'Sentiment Lab';
+      case 'sentiment': return { title: 'Sentiment Lab', eyebrow: 'Voice Analysis' };
+      case 'dialer': return { title: 'Agent Dialer', eyebrow: 'AI Calls' };
+      case 'transcribe': return { title: 'Transcribe Pro', eyebrow: 'Call Transcripts' };
+      default: return { title: 'Sentiment Lab', eyebrow: 'Voice Analysis' };
     }
   };
+
+  const info = getPageInfo();
 
   return (
-    <div className="min-h-screen flex bg-background">
+    <div className="flex min-h-screen bg-background text-foreground overflow-hidden">
       <Sidebar activePanel={activePanel} setActivePanel={setActivePanel} />
       
-      <main className="flex-1 ml-[280px] min-h-screen relative">
-        <div className="absolute top-0 left-0 right-0 h-80 bg-gradient-to-b from-primary/10 to-transparent pointer-events-none z-0"></div>
+      <div className="flex-1 flex flex-col min-w-0">
+        <TopBar pageTitle={info.title} eyebrow={info.eyebrow} />
         
-        <div className="relative z-10">
-          <TopBar sectionName={getSectionName()} />
-          
-          <div className="px-8 pb-12 max-w-6xl mx-auto">
+        <main className="flex-1 overflow-y-auto p-8 relative">
+          <div className="max-w-5xl mx-auto panel-transition">
             {renderPanel()}
           </div>
-        </div>
-
-        <footer className="mt-auto px-8 py-8 border-t border-border/50 text-center">
-          <p className="text-[10px] font-bold text-primary/40 uppercase tracking-[0.3em]">
-            &copy; 2024 D360 GLOBAL TECHNOLOGY • SECURE VOICE OPERATIONS
-          </p>
-        </footer>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }
