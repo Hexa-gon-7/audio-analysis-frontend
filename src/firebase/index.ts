@@ -7,17 +7,28 @@ import { firebaseConfig } from './config';
 
 /**
  * Initializes Firebase services if they haven't been initialized already.
+ * Returns null values if the configuration is missing (e.g., in frontend-only mode).
  */
 export function initializeFirebase(): {
-  firebaseApp: FirebaseApp;
-  firestore: Firestore;
-  auth: Auth;
+  firebaseApp: FirebaseApp | null;
+  firestore: Firestore | null;
+  auth: Auth | null;
 } {
-  const firebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
-  const firestore = getFirestore(firebaseApp);
-  const auth = getAuth(firebaseApp);
+  // If API Key is missing, return nulls to prevent SDK crashes
+  if (!firebaseConfig.apiKey) {
+    return { firebaseApp: null, firestore: null, auth: null };
+  }
 
-  return { firebaseApp, firestore, auth };
+  try {
+    const firebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+    const firestore = getFirestore(firebaseApp);
+    const auth = getAuth(firebaseApp);
+
+    return { firebaseApp, firestore, auth };
+  } catch (error) {
+    console.warn("Firebase initialization failed:", error);
+    return { firebaseApp: null, firestore: null, auth: null };
+  }
 }
 
 export * from './provider';
