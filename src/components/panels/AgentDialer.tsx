@@ -84,7 +84,7 @@ const AgentDialer: React.FC = () => {
   ];
 
   return (
-    <div className="w-full space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+    <div className="w-full space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500 pb-12">
       {/* Header Section from Image */}
       <div className="flex justify-between items-start">
         <div>
@@ -119,7 +119,7 @@ const AgentDialer: React.FC = () => {
       {/* Main Grid: Dialer + Registry */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Outbound Initiation Card */}
-        <div className="lg:col-span-4 bg-white border border-[#E8E4DE] rounded-[18px] p-6 shadow-sm flex flex-col">
+        <div className="lg:col-span-4 bg-white border border-[#E8E4DE] rounded-[18px] p-6 shadow-sm flex flex-col relative">
           <div className="flex items-center gap-2 mb-6">
             <Phone size={16} className="text-[#DC2626] fill-[#DC2626]" />
             <h3 className="text-sm font-bold text-[#1C2B24] uppercase tracking-wide">Outbound Initiation</h3>
@@ -164,18 +164,21 @@ const AgentDialer: React.FC = () => {
         </div>
 
         {/* Recent Call Registry Card */}
-        <div className="lg:col-span-8 bg-white border border-[#E8E4DE] rounded-[18px] p-6 shadow-sm flex flex-col items-center justify-center text-center min-h-[400px]">
-          <div className="flex items-center gap-2 absolute top-6 left-6">
+        <div className="lg:col-span-8 bg-white border border-[#E8E4DE] rounded-[18px] p-6 shadow-sm flex flex-col min-h-[400px] relative">
+          <div className="flex items-center gap-2 mb-6">
             <BarChart3 size={16} className="text-[#03624A]" />
             <h3 className="text-sm font-bold text-[#1C2B24] uppercase tracking-wide">Recent Call Registry</h3>
           </div>
-          <div className="opacity-40 space-y-4">
-            <div className="w-12 h-12 bg-[#F0EDE8] rounded-xl mx-auto flex items-center justify-center">
-              <ClipboardList className="text-[#8BA399]" />
+          
+          <div className="flex-1 flex flex-col items-center justify-center text-center">
+            <div className="opacity-40 space-y-4">
+              <div className="w-12 h-12 bg-[#F0EDE8] rounded-xl mx-auto flex items-center justify-center">
+                <ClipboardList className="text-[#8BA399]" />
+              </div>
+              <p className="text-[12px] text-[#8BA399] max-w-[200px] leading-relaxed">
+                No active or historical records found in current session.
+              </p>
             </div>
-            <p className="text-[12px] text-[#8BA399] max-w-[200px] leading-relaxed">
-              No active or historical records found in current session.
-            </p>
           </div>
         </div>
       </div>
