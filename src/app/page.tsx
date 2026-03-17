@@ -8,7 +8,6 @@ import AgentDialer from '@/components/panels/AgentDialer';
 import AgentChat from '@/components/panels/AgentChat';
 import { FirebaseProvider, FirebaseClientProvider, initializeFirebase } from '@/firebase';
 
-// Use a shared client side provider setup
 const { firebaseApp, auth, firestore } = initializeFirebase();
 
 export default function Home() {
@@ -41,14 +40,15 @@ export default function Home() {
   return (
     <FirebaseProvider firebaseApp={firebaseApp} auth={auth} firestore={firestore}>
       <FirebaseClientProvider firebaseApp={firebaseApp} auth={auth} firestore={firestore}>
-        <div className="flex min-h-screen bg-background text-foreground overflow-hidden">
+        <div className="flex min-h-screen bg-[#FAF8F4] text-foreground overflow-hidden">
           <Sidebar activePanel={activePanel} setActivePanel={setActivePanel} />
           
           <div className="flex-1 flex flex-col min-w-0">
-            <TopBar pageTitle={info.title} eyebrow={info.eyebrow} />
+            {/* TopBar is still useful for other panels, but for dialer we might want to hide it to match the full-page reference exactly */}
+            {activePanel !== 'dialer' && <TopBar pageTitle={info.title} eyebrow={info.eyebrow} />}
             
             <main className="flex-1 overflow-y-auto p-8 relative">
-              <div className="max-w-5xl mx-auto panel-transition">
+              <div className="max-w-7xl mx-auto panel-transition">
                 {renderPanel()}
               </div>
             </main>
