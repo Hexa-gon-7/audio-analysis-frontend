@@ -1,10 +1,10 @@
 "use client";
 
 import React from 'react';
-import { Mic, Phone, FileText, Zap } from 'lucide-react';
+import { Mic, Phone, MessageSquare, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export type PanelId = 'sentiment' | 'dialer' | 'transcribe';
+export type PanelId = 'sentiment' | 'dialer' | 'chat';
 
 interface SidebarProps {
   activePanel: PanelId;
@@ -15,7 +15,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activePanel, setActivePanel }) => {
   const navItems = [
     { id: 'sentiment' as PanelId, label: 'Sentiment Lab', sub: 'Voice analysis', icon: Mic, badge: 'Live' },
     { id: 'dialer' as PanelId, label: 'Agent Dialer', sub: 'AI calls', icon: Phone, badge: '3' },
-    { id: 'transcribe' as PanelId, label: 'Transcribe Pro', sub: 'Call transcripts', icon: FileText, badge: '12' },
+    { id: 'chat' as PanelId, label: 'Agent Chat', sub: 'SMS & Messaging', icon: MessageSquare, badge: '12' },
   ];
 
   return (

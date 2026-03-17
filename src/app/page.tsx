@@ -5,10 +5,14 @@ import Sidebar, { PanelId } from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
 import SentimentLab from '@/components/panels/SentimentLab';
 import AgentDialer from '@/components/panels/AgentDialer';
-import TranscribePro from '@/components/panels/TranscribePro';
+import AgentChat from '@/components/panels/AgentChat';
+import { FirebaseProvider, FirebaseClientProvider, initializeFirebase } from '@/firebase';
+
+// Use a shared client side provider setup
+const { firebaseApp, auth, firestore } = initializeFirebase();
 
 export default function Home() {
-  const [activePanel, setActivePanel] = useState<PanelId>('sentiment');
+  const [activePanel, setActivePanel] = useState<PanelId>('dialer');
 
   const renderPanel = () => {
     switch (activePanel) {
@@ -16,10 +20,10 @@ export default function Home() {
         return <SentimentLab key="sentiment" />;
       case 'dialer':
         return <AgentDialer key="dialer" />;
-      case 'transcribe':
-        return <TranscribePro key="transcribe" />;
+      case 'chat':
+        return <AgentChat key="chat" />;
       default:
-        return <SentimentLab key="sentiment" />;
+        return <AgentDialer key="dialer" />;
     }
   };
 
@@ -27,26 +31,30 @@ export default function Home() {
     switch (activePanel) {
       case 'sentiment': return { title: 'Sentiment Lab', eyebrow: 'Voice Analysis' };
       case 'dialer': return { title: 'Agent Dialer', eyebrow: 'AI Calls' };
-      case 'transcribe': return { title: 'Transcribe Pro', eyebrow: 'Call Transcripts' };
-      default: return { title: 'Sentiment Lab', eyebrow: 'Voice Analysis' };
+      case 'chat': return { title: 'Agent Chat', eyebrow: 'Messaging Hub' };
+      default: return { title: 'Agent Dialer', eyebrow: 'AI Calls' };
     }
   };
 
   const info = getPageInfo();
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground overflow-hidden">
-      <Sidebar activePanel={activePanel} setActivePanel={setActivePanel} />
-      
-      <div className="flex-1 flex flex-col min-w-0">
-        <TopBar pageTitle={info.title} eyebrow={info.eyebrow} />
-        
-        <main className="flex-1 overflow-y-auto p-8 relative">
-          <div className="max-w-5xl mx-auto panel-transition">
-            {renderPanel()}
+    <FirebaseProvider firebaseApp={firebaseApp} auth={auth} firestore={firestore}>
+      <FirebaseClientProvider firebaseApp={firebaseApp} auth={auth} firestore={firestore}>
+        <div className="flex min-h-screen bg-background text-foreground overflow-hidden">
+          <Sidebar activePanel={activePanel} setActivePanel={setActivePanel} />
+          
+          <div className="flex-1 flex flex-col min-w-0">
+            <TopBar pageTitle={info.title} eyebrow={info.eyebrow} />
+            
+            <main className="flex-1 overflow-y-auto p-8 relative">
+              <div className="max-w-5xl mx-auto panel-transition">
+                {renderPanel()}
+              </div>
+            </main>
           </div>
-        </main>
-      </div>
-    </div>
+        </div>
+      </FirebaseClientProvider>
+    </FirebaseProvider>
   );
 }

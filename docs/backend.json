@@ -1,0 +1,70 @@
+
+{
+  "entities": {
+    "Call": {
+      "title": "Call",
+      "description": "Represents an IVR call session.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "phone_number": { "type": "string" },
+        "lead_name": { "type": "string" },
+        "status": { 
+          "type": "string",
+          "enum": ["initiated", "answering", "navigating", "active", "completed"]
+        },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" },
+        "duration": { "type": "number" },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": { "type": "string" },
+              "message": { "type": "string" },
+              "timestamp": { "type": "string", "format": "date-time" }
+            }
+          }
+        },
+        "transcript": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sender": { "type": "string", "enum": ["agent", "user"] },
+              "text": { "type": "string" },
+              "timestamp": { "type": "string", "format": "date-time" }
+            }
+          }
+        }
+      },
+      "required": ["phone_number", "status", "created_at"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Represents an outbound SMS or chat message.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "phone_number": { "type": "string" },
+        "message": { "type": "string" },
+        "sender": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/calls/{callId}": {
+      "schema": "Call",
+      "description": "Call records"
+    },
+    "/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Outbound messages"
+    }
+  }
+}
