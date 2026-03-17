@@ -197,7 +197,7 @@ const AgentChat: React.FC = () => {
             
             <div className="space-y-5">
               <div className="space-y-2">
-                <label className="text-[10px] font-bold text-brand-t3 uppercase tracking-[0.1em]">Phone (E.164 Format)</label>
+                <label className="text-[10px] font-bold text-brand-t3 uppercase tracking-[0.1em]">PHONE (E.164 FORMAT)</label>
                 <Input 
                   value={phone}
                   onChange={e => setPhone(e.target.value)}
@@ -207,7 +207,7 @@ const AgentChat: React.FC = () => {
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] font-bold text-brand-t3 uppercase tracking-[0.1em]">Name</label>
+                <label className="text-[10px] font-bold text-brand-t3 uppercase tracking-[0.1em]">NAME</label>
                 <Input 
                   value={name}
                   onChange={e => setName(e.target.value)}
@@ -217,7 +217,7 @@ const AgentChat: React.FC = () => {
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] font-bold text-brand-t3 uppercase tracking-[0.1em]">Context (Optional)</label>
+                <label className="text-[10px] font-bold text-brand-t3 uppercase tracking-[0.1em]">CONTEXT (OPTIONAL)</label>
                 <Textarea 
                   value={context}
                   onChange={e => setContext(e.target.value)}
@@ -229,22 +229,22 @@ const AgentChat: React.FC = () => {
               <Button 
                 onClick={handleSendOpeningText}
                 disabled={isSending || !phone}
-                className="w-full bg-brand-t1 hover:bg-black text-white rounded-xl h-12 text-[11px] font-bold uppercase tracking-[0.2em] shadow-lg transition-all active:scale-[0.98]"
+                className="w-full bg-brand-g3 hover:bg-brand-g5 text-white rounded-full h-12 text-[11px] font-bold uppercase tracking-[0.2em] shadow-lg shadow-brand-g3/20 transition-all active:scale-[0.98]"
               >
-                {isSending ? <Loader2 className="animate-spin" size={16} /> : "Send Opening Text"}
+                {isSending ? <Loader2 className="animate-spin" size={16} /> : "SEND"}
               </Button>
             </div>
           </div>
 
           {/* STATS Panel */}
           <div className="bg-white rounded-[28px] border border-brand-bdr p-7 space-y-6 shadow-sm">
-            <h4 className="text-[10px] font-bold text-brand-t3 uppercase tracking-[0.2em]">Stats</h4>
+            <h4 className="text-[10px] font-bold text-brand-t3 uppercase tracking-[0.2em]">STATS</h4>
 
             <div className="space-y-6">
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-[36px] font-serif italic text-brand-t1 leading-none">{conversations.length}</p>
-                  <p className="text-[10px] font-bold text-brand-t3 uppercase tracking-[0.1em] mt-2">Total Sessions</p>
+                  <p className="text-[10px] font-bold text-brand-t3 uppercase tracking-[0.1em] mt-2">TOTAL SESSIONS</p>
                 </div>
                 <div className="bg-brand-g0 p-2 rounded-lg">
                    <TrendingUp className="text-brand-g5" size={20} />
@@ -254,7 +254,7 @@ const AgentChat: React.FC = () => {
               <div className="space-y-5">
                 <div className="flex flex-col gap-2">
                    <div className="flex justify-between items-center text-[10px] font-bold uppercase text-brand-t3">
-                      <span>Live Distribution</span>
+                      <span>LIVE DISTRIBUTION</span>
                       <span className="text-brand-g5">0%</span>
                    </div>
                    <div className="w-full h-2 bg-brand-g0 rounded-full overflow-hidden">
@@ -264,11 +264,11 @@ const AgentChat: React.FC = () => {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="bg-brand-g0/30 p-4 rounded-2xl border border-brand-bdr/50">
-                    <p className="text-[10px] font-bold text-brand-t3 uppercase">Active</p>
+                    <p className="text-[10px] font-bold text-brand-t3 uppercase">ACTIVE</p>
                     <p className="text-xl font-serif italic text-brand-g5 mt-1">0</p>
                   </div>
                   <div className="bg-brand-g0/30 p-4 rounded-2xl border border-brand-bdr/50">
-                    <p className="text-[10px] font-bold text-brand-t3 uppercase">Pending</p>
+                    <p className="text-[10px] font-bold text-brand-t3 uppercase">PENDING</p>
                     <p className="text-xl font-serif italic text-brand-t1 mt-1">0</p>
                   </div>
                 </div>
@@ -280,7 +280,7 @@ const AgentChat: React.FC = () => {
           <div className="bg-white rounded-[28px] border border-brand-bdr p-7 space-y-4 shadow-sm">
             <div className="flex items-center gap-2">
               <Clock size={14} className="text-brand-t3" />
-              <h4 className="text-[10px] font-bold text-brand-t3 uppercase tracking-[0.2em]">Schedules</h4>
+              <h4 className="text-[10px] font-bold text-brand-t3 uppercase tracking-[0.2em]">SCHEDULES</h4>
             </div>
             <div className="py-4 border-2 border-dashed border-brand-bdr rounded-2xl flex items-center justify-center">
               <p className="text-[11px] text-brand-t3 font-medium">No schedules active</p>
