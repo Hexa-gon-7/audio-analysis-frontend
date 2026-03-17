@@ -1,14 +1,13 @@
 "use client";
 
 import React, { useState } from 'react';
-import { Phone, User, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import { Phone, User, Loader2, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { collection, addDoc, serverTimestamp, query, orderBy, limit } from 'firebase/firestore';
-import { useFirestore, useCollection } from '@/firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { simulateCallProgress } from '@/lib/call-simulator';
 
 const AgentDialer: React.FC = () => {
   const db = useFirestore();
@@ -17,18 +16,12 @@ const AgentDialer: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [isInitiating, setIsInitiating] = useState(false);
 
-  const callsQuery = React.useMemo(() => {
-    if (!db) return null;
-    return query(collection(db, 'calls'), orderBy('created_at', 'desc'), limit(5));
-  }, [db]);
-
-  const { data: recentCalls } = useCollection(callsQuery);
-
   const handleInitiateCall = async () => {
     if (!db || !name || !phone) return;
     
     setIsInitiating(true);
     try {
+      // 1. Create document in Firestore
       const docRef = await addDoc(collection(db, 'calls'), {
         lead_name: name,
         phone_number: phone,
@@ -36,110 +29,95 @@ const AgentDialer: React.FC = () => {
         created_at: serverTimestamp(),
         updated_at: serverTimestamp(),
         duration: 0,
-        events: [{
-          type: 'initiated',
-          message: 'Call sequence triggered from dashboard.',
-          timestamp: new Date().toISOString()
-        }],
+        events: [],
         transcript: []
       });
 
-      // Simulation start
-      simulateCallProgress(db, docRef.id);
-      
-      // Redirect to live page
+      // 2. Smoothly redirect to the live page
       router.push(`/live/${docRef.id}`);
     } catch (error) {
       console.error("Error initiating call:", error);
-    } finally {
       setIsInitiating(false);
     }
   };
 
-  return (
-    <div className="space-y-6">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-t3">Outbound calling</p>
-      
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Left: New Call */}
-        <div className="bg-white border border-brand-bdr rounded-[18px] p-[22px] flex flex-col shadow-sm">
-          <h3 className="font-serif italic text-xl text-brand-t1 mb-6">New call</h3>
-          
-          <div className="space-y-4 flex-1">
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-brand-t3 ml-1">Contact Name</label>
-              <div className="relative">
-                <User size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-t3" />
-                <Input 
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Enter name" 
-                  className="bg-background/50 border-brand-bdr focus:border-brand-g3 focus:ring-0 rounded-xl h-11 pl-9 text-sm"
-                />
-              </div>
-            </div>
-            
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-brand-t3 ml-1">Phone Number</label>
-              <div className="relative">
-                <Phone size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-t3" />
-                <Input 
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+1 (000) 000-0000" 
-                  className="bg-background/50 border-brand-bdr focus:border-brand-g3 focus:ring-0 rounded-xl h-11 pl-9 text-sm"
-                />
-              </div>
-            </div>
-          </div>
+  const isFormValid = name.trim().length > 0 && phone.trim().length > 0;
 
-          <Button 
-            onClick={handleInitiateCall}
-            disabled={isInitiating || !name || !phone}
-            className="w-full mt-8 h-12 bg-brand-g5 hover:bg-brand-g7 text-white font-semibold rounded-[12px] flex items-center justify-center gap-2 shadow-sm transition-all"
-          >
-            {isInitiating ? <Loader2 className="animate-spin" size={18} /> : <Phone size={18} />}
-            Initiate Call
-          </Button>
+  return (
+    <div className="max-w-md mx-auto">
+      <div className="bg-white border border-brand-bdr rounded-[20px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
+        {/* Card Header */}
+        <div className="px-6 pt-6 pb-2 flex items-center gap-2">
+          <div className="w-8 h-8 rounded-full bg-brand-g0 flex items-center justify-center text-brand-g5">
+            <Phone size={16} className="fill-current" />
+          </div>
+          <h3 className="font-sans font-bold text-[13px] uppercase tracking-wider text-brand-t1">
+            Outbound Initiation
+          </h3>
         </div>
 
-        {/* Right: Recent Calls */}
-        <div className="bg-white border border-brand-bdr rounded-[18px] p-[22px] shadow-sm">
-          <h3 className="font-serif italic text-xl text-brand-t1 mb-6">Recent calls</h3>
-          
-          <div className="space-y-2">
-            {!recentCalls?.length && (
-              <p className="text-center py-10 text-brand-t3 text-xs italic">No calls yet</p>
-            )}
-            {recentCalls?.map((call: any) => (
-              <div 
-                key={call.id} 
-                onClick={() => router.push(`/live/${call.id}`)}
-                className="flex items-center gap-3 p-3 rounded-xl border border-transparent hover:border-brand-g1 hover:bg-brand-g0 transition-all cursor-pointer group"
-              >
-                <div className="w-[34px] h-[34px] bg-brand-g0 border border-brand-g1 rounded-full flex items-center justify-center shrink-0">
-                  <span className="text-[11px] font-bold text-brand-g5 uppercase">
-                    {call.lead_name?.charAt(0) || 'L'}
-                  </span>
-                </div>
-                
-                <div className="flex-1 min-w-0">
-                  <p className="text-[12.5px] font-semibold text-brand-t1 truncate">{call.lead_name}</p>
-                  <p className="text-[11px] text-brand-t3 truncate">{call.phone_number}</p>
-                </div>
-                
-                <div className="text-right shrink-0">
-                  <div className={cn(
-                    "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold capitalize",
-                    call.status === 'completed' ? "bg-brand-g0 text-brand-g7" : "bg-orange-50 text-orange-600"
-                  )}>
-                    {call.status === 'completed' ? <CheckCircle2 size={8} /> : <Loader2 size={8} className="animate-spin" />}
-                    {call.status}
-                  </div>
-                </div>
-              </div>
-            ))}
+        {/* Card Content */}
+        <div className="p-6 space-y-5">
+          {/* Phone Input */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold uppercase tracking-widest text-brand-t3 ml-1">
+              Lead Phone (E.164)
+            </label>
+            <div className="relative group">
+              <Phone size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-t3 transition-colors group-focus-within:text-brand-g5" />
+              <Input 
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+1916300061813" 
+                className="bg-brand-g0/30 border-brand-bdr focus:border-brand-g5 focus:ring-4 focus:ring-brand-g5/10 rounded-xl h-12 pl-10 text-[14px] font-medium transition-all placeholder:text-brand-t3/50"
+              />
+            </div>
           </div>
+          
+          {/* Name Input */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold uppercase tracking-widest text-brand-t3 ml-1">
+              Full Legal Name
+            </label>
+            <div className="relative group">
+              <User size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-t3 transition-colors group-focus-within:text-brand-g5" />
+              <Input 
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Dinesh" 
+                className="bg-brand-g0/30 border-brand-bdr focus:border-brand-g5 focus:ring-4 focus:ring-brand-g5/10 rounded-xl h-12 pl-10 text-[14px] font-medium transition-all placeholder:text-brand-t3/50"
+              />
+            </div>
+          </div>
+
+          {/* Action Button */}
+          <Button 
+            onClick={handleInitiateCall}
+            disabled={isInitiating || !isFormValid}
+            className={cn(
+              "w-full h-12 mt-4 rounded-xl font-bold text-[13px] uppercase tracking-widest transition-all duration-300",
+              isFormValid 
+                ? "bg-[#03624A] hover:bg-brand-g7 text-white shadow-[0_4px_14px_0_rgba(3,98,74,0.39)] hover:scale-[1.02] active:scale-[0.98]" 
+                : "bg-brand-bdr text-brand-t3 cursor-not-allowed"
+            )}
+          >
+            {isInitiating ? (
+              <Loader2 className="animate-spin" size={18} />
+            ) : (
+              <div className="flex items-center gap-2">
+                Begin AI Session
+                <ArrowRight size={14} />
+              </div>
+            )}
+          </Button>
+
+          {/* Optional Info Badge (matching ref image style) */}
+          {!isFormValid && (
+            <div className="mt-4 p-3 bg-red-50 border border-red-100 rounded-lg flex items-center gap-2 animate-in fade-in slide-in-from-top-1">
+              <div className="w-4 h-4 rounded-full bg-red-500 text-white flex items-center justify-center text-[10px] font-bold">×</div>
+              <p className="text-[11px] text-red-600 font-medium">Please enter valid contact details.</p>
+            </div>
+          )}
         </div>
       </div>
     </div>
