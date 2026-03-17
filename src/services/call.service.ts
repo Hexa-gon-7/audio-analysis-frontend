@@ -1,41 +1,42 @@
-import { API_CONFIG } from '@/config/api-config';
+import { collection, addDoc, serverTimestamp, Firestore } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 /**
- * Service for handling all call-related operations.
- * Structured to be easily connected to a REST API or Firebase.
+ * Service for handling all call-related operations in Firestore.
  */
 export const CallService = {
   /**
-   * Initiates a new AI-powered call session.
-   * Currently returns dummy data for the frontend-only state.
+   * Initiates a new AI-powered call session in Firestore.
    */
-  async initiateCall(payload: { name: string; phone: string }) {
-    console.log('[CallService] Initiating call:', payload);
-    
-    // TODO: Replace with real API call
-    // const response = await fetch(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.CALLS}/initiate`, { ... });
-    
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve({
-          success: true,
-          callId: `call_${Date.now()}`,
+  async initiateCall(db: Firestore, payload: { name: string; phone: string }) {
+    const callData = {
+      phone_number: payload.phone,
+      lead_name: payload.name,
+      status: 'initiated',
+      created_at: new Date().toISOString(),
+      updated_at: serverTimestamp(),
+      events: [
+        {
+          type: 'initiated',
+          message: 'Bridge established via Bond Street gateway',
           timestamp: new Date().toISOString()
-        });
-      }, 800);
-    });
-  },
+        }
+      ],
+      transcript: []
+    };
 
-  /**
-   * Fetches mock events for the live activity feed.
-   */
-  getMockEvents() {
-    return [
-      { type: 'initiated', message: 'Bridge established via Bond Street gateway', timestamp: new Date().toISOString() },
-      { type: 'answering', message: 'Lead line ringing (+1 256...)', timestamp: new Date(Date.now() + 2000).toISOString() },
-      { type: 'navigating', message: 'Lead answered. Navigating IVR menu.', timestamp: new Date(Date.now() + 4000).toISOString() },
-      { type: 'TRANSCRIPT', message: 'Hello? This is John Doe.', timestamp: new Date(Date.now() + 6000).toISOString(), sender: 'user' },
-      { type: 'decision', message: 'WAIT — User speaking, agent on standby.', timestamp: new Date(Date.now() + 8000).toISOString() }
-    ];
+    try {
+      const docRef = await addDoc(collection(db, 'calls'), callData);
+      return { success: true, callId: docRef.id };
+    } catch (error: any) {
+      const permissionError = new FirestorePermissionError({
+        path: 'calls',
+        operation: 'create',
+        requestResourceData: callData,
+      });
+      errorEmitter.emit('permission-error', permissionError);
+      throw error;
+    }
   }
 };
