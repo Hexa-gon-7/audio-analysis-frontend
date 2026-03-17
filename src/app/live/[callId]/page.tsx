@@ -1,21 +1,18 @@
 "use client";
 
-import React, { useMemo, useRef, useEffect } from 'react';
+import React, { useMemo, useRef, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useDoc, useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
-import Sidebar from '@/components/Sidebar';
-import TopBar from '@/components/TopBar';
 import { 
   Loader2, 
-  ArrowLeft, 
-  PhoneCall, 
-  User, 
+  Phone, 
   Clock, 
   Activity, 
-  CheckCircle,
-  MessageCircle,
-  AlertCircle
+  AlertCircle,
+  CheckCircle2,
+  ChevronRight,
+  Info
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -24,7 +21,8 @@ export default function LiveCallPage() {
   const { callId } = useParams();
   const router = useRouter();
   const db = useFirestore();
-  const transcriptEndRef = useRef<HTMLDivElement>(null);
+  const timelineEndRef = useRef<HTMLDivElement>(null);
+  const [elapsed, setElapsed] = useState(0);
 
   const callRef = useMemo(() => {
     if (!db || !callId) return null;
@@ -33,13 +31,52 @@ export default function LiveCallPage() {
 
   const { data: call, loading, error } = useDoc(callRef);
 
+  // Timer logic for call duration
   useEffect(() => {
-    transcriptEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [call?.transcript]);
+    let interval: NodeJS.Timeout;
+    if (call?.status === 'active' || call?.status === 'navigating' || call?.status === 'answering') {
+      interval = setInterval(() => {
+        setElapsed(prev => prev + 1);
+      }, 1000);
+    } else if (call?.duration) {
+      setElapsed(call.duration);
+    }
+    return () => clearInterval(interval);
+  }, [call?.status, call?.duration]);
+
+  useEffect(() => {
+    timelineEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [call?.events, call?.transcript]);
+
+  const formatDuration = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  // Merge events and transcript for the unified "Live Activity" timeline
+  const timeline = useMemo(() => {
+    if (!call) return [];
+    const events = (call.events || []).map(e => ({
+      ...e,
+      isEvent: true,
+      timestamp: e.timestamp
+    }));
+    const transcript = (call.transcript || []).map(t => ({
+      type: 'TRANSCRIPT',
+      message: t.text,
+      timestamp: t.timestamp,
+      sender: t.sender,
+      isEvent: false
+    }));
+    return [...events, ...transcript].sort((a, b) => 
+      new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+    );
+  }, [call]);
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-cream">
+      <div className="flex h-screen items-center justify-center bg-brand-cream">
         <Loader2 className="animate-spin text-brand-g5" size={48} />
       </div>
     );
@@ -47,157 +84,182 @@ export default function LiveCallPage() {
 
   if (error || !call) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center bg-cream gap-4">
-        <AlertCircle className="text-red-500" size={48} />
-        <p className="text-brand-t1 font-serif italic text-xl">Call not found or error occurred.</p>
-        <Button onClick={() => router.push('/')} variant="outline">Back to Dashboard</Button>
+      <div className="flex h-screen flex-col items-center justify-center bg-brand-cream gap-4 text-center p-4">
+        <AlertCircle className="text-destructive" size={48} />
+        <h2 className="text-2xl font-serif italic text-brand-t1">Call Session Expired</h2>
+        <p className="text-brand-t3 max-w-md">The requested call session could not be found or has been terminated.</p>
+        <Button onClick={() => router.push('/')} variant="outline" className="rounded-full border-brand-g5 text-brand-g5">
+          Return to Console
+        </Button>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground overflow-hidden">
-      <Sidebar activePanel="dialer" setActivePanel={() => router.push('/')} />
-      
-      <div className="flex-1 flex flex-col min-w-0">
-        <TopBar pageTitle={`Live Session: ${call.lead_name}`} eyebrow="Call Activity" />
-        
-        <main className="flex-1 overflow-y-auto p-8 relative">
-          <div className="max-w-6xl mx-auto space-y-6">
-            <button 
-              onClick={() => router.push('/')}
-              className="flex items-center gap-2 text-brand-t3 hover:text-brand-g5 transition-colors mb-2 group"
-            >
-              <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
-              <span className="text-[11px] font-bold uppercase tracking-wider">Back to Dialer</span>
-            </button>
+    <div className="flex flex-col h-screen bg-[#FDFCFB]">
+      {/* Header Banner */}
+      <header className="h-[64px] bg-brand-g7 px-8 flex items-center justify-between shadow-md z-10">
+        <h1 className="text-white font-serif text-2xl">IVR Concierge</h1>
+        <div className="flex items-center gap-2 bg-white/10 px-4 py-1.5 rounded-full border border-white/20">
+          <div className="w-2 h-2 bg-brand-g3 rounded-full animate-pulse shadow-[0_0_8px_rgba(58,158,120,0.8)]" />
+          <span className="text-white text-[12px] font-medium uppercase tracking-wider">Connected</span>
+        </div>
+      </header>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="flex-1 flex overflow-hidden">
+        {/* Left Sidebar: Call Configuration */}
+        <aside className="w-[320px] border-r border-brand-bdr bg-brand-cream p-6 flex flex-col gap-6 overflow-y-auto">
+          <div className="bg-white rounded-2xl border border-brand-bdr p-5 shadow-sm space-y-5">
+            <h4 className="text-[10px] font-bold text-brand-t3 uppercase tracking-[0.12em]">Call Configuration</h4>
+            
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium text-brand-t3">Organization</label>
+                <div className="bg-brand-g0/50 border border-brand-bdr p-3 rounded-xl text-[13px] text-brand-t1 font-medium">
+                  Horizon NJ Health (Member Line)
+                </div>
+              </div>
               
-              {/* Left Column: Call Info & Status */}
-              <div className="lg:col-span-1 space-y-6">
-                <div className="bg-white border border-brand-bdr rounded-2xl p-6 shadow-sm">
-                  <div className="flex items-center gap-4 mb-6">
-                    <div className="w-12 h-12 bg-brand-g0 rounded-xl flex items-center justify-center text-brand-g5">
-                      <PhoneCall size={24} />
-                    </div>
-                    <div>
-                      <h3 className="font-serif italic text-xl text-brand-t1 uppercase">{call.status}</h3>
-                      <p className="text-[11px] text-brand-t3 uppercase font-bold tracking-widest">Current Status</p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center p-3 rounded-xl bg-background/50 border border-brand-bdr/40">
-                      <div className="flex items-center gap-2 text-brand-t3">
-                        <User size={14} />
-                        <span className="text-[11px] font-bold">LEAD</span>
-                      </div>
-                      <span className="text-[13px] font-medium text-brand-t1">{call.lead_name}</span>
-                    </div>
-                    <div className="flex justify-between items-center p-3 rounded-xl bg-background/50 border border-brand-bdr/40">
-                      <div className="flex items-center gap-2 text-brand-t3">
-                        <Clock size={14} />
-                        <span className="text-[11px] font-bold">DURATION</span>
-                      </div>
-                      <span className="text-[13px] font-medium text-brand-t1">{call.duration}s</span>
-                    </div>
-                    <div className="flex justify-between items-center p-3 rounded-xl bg-background/50 border border-brand-bdr/40">
-                      <div className="flex items-center gap-2 text-brand-t3">
-                        <Activity size={14} />
-                        <span className="text-[11px] font-bold">TYPE</span>
-                      </div>
-                      <span className="text-[13px] font-medium text-brand-t1">AI Inbound</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Event Log */}
-                <div className="bg-white border border-brand-bdr rounded-2xl p-6 shadow-sm h-[400px] flex flex-col">
-                  <h4 className="text-[10px] font-bold text-brand-t3 uppercase tracking-widest mb-4">Event Timeline</h4>
-                  <div className="flex-1 overflow-y-auto space-y-4 pr-2">
-                    {call.events?.map((event: any, i: number) => (
-                      <div key={i} className="flex gap-3 relative pb-2">
-                        <div className="mt-1">
-                          <div className={cn(
-                            "w-2 h-2 rounded-full",
-                            event.type === 'completed' ? "bg-brand-g5" : "bg-brand-g3"
-                          )} />
-                        </div>
-                        <div className="flex-1">
-                          <p className="text-[12px] font-medium text-brand-t1 leading-tight">{event.message}</p>
-                          <span className="text-[9px] text-brand-t3">
-                            {new Date(event.timestamp).toLocaleTimeString()}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium text-brand-t3">Customer Care Number</label>
+                <div className="bg-brand-g0/50 border border-brand-bdr p-3 rounded-xl flex items-center gap-2">
+                  <Phone size={14} className="text-brand-g5 fill-brand-g5/20" />
+                  <span className="text-[13px] text-brand-t1 font-medium">{call.phone_number}</span>
                 </div>
               </div>
 
-              {/* Right Column: Real-time Transcript */}
-              <div className="lg:col-span-2">
-                <div className="bg-white border border-brand-bdr rounded-2xl flex flex-col h-[700px] shadow-sm overflow-hidden">
-                  <div className="p-5 border-b border-brand-bdr bg-brand-g0/30 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-brand-g5/10 text-brand-g5">
-                        <MessageCircle size={18} />
-                      </div>
-                      <h3 className="font-serif italic text-lg text-brand-t1">Live Transcript</h3>
-                    </div>
-                    <div className="flex items-center gap-2 px-3 py-1 bg-brand-g0 rounded-full border border-brand-g1/50">
-                      <div className="w-1.5 h-1.5 rounded-full bg-brand-g5 animate-pulse" />
-                      <span className="text-[10px] font-bold text-brand-g5">SYNCED</span>
-                    </div>
-                  </div>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium text-brand-t3">Rep Number (your phone)</label>
+                <div className="bg-brand-g0/50 border border-brand-bdr p-3 rounded-xl flex items-center gap-2">
+                  <Phone size={14} className="text-brand-g5 fill-brand-g5/20" />
+                  <span className="text-[13px] text-brand-t1 font-medium">+125671765411123124</span>
+                </div>
+              </div>
 
-                  <div className="flex-1 overflow-y-auto p-8 space-y-6 bg-background/20">
-                    {!call.transcript?.length && (
-                      <div className="h-full flex flex-col items-center justify-center opacity-30 gap-3">
-                        <Loader2 className="animate-spin text-brand-g3" size={32} />
-                        <p className="text-[13px] font-serif italic">Waiting for voice session to begin...</p>
-                      </div>
+              <Button className="w-full bg-brand-g3 hover:bg-brand-g5 text-white rounded-xl h-11 text-sm font-semibold shadow-sm">
+                Call Active
+              </Button>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-brand-bdr p-5 shadow-sm space-y-6 flex-1">
+            <div className="flex justify-between items-center">
+              <h4 className="text-[10px] font-bold text-brand-t3 uppercase tracking-[0.12em]">Active Call</h4>
+              <span className="bg-brand-g0 text-brand-g5 text-[10px] font-bold px-2.5 py-1 rounded-full border border-brand-g1/50">
+                HOLDING
+              </span>
+            </div>
+
+            <div className="space-y-4 pt-2">
+              <div className="flex justify-between items-center text-[11px]">
+                <span className="text-brand-t3 uppercase font-bold tracking-wider">Call SID</span>
+                <span className="text-brand-t1 font-mono truncate max-w-[140px]">{call.id}</span>
+              </div>
+              <div className="flex justify-between items-center text-[11px]">
+                <span className="text-brand-t3 uppercase font-bold tracking-wider">Organization</span>
+                <span className="text-brand-g5 font-bold bg-brand-g0 px-2 py-0.5 rounded">Horizon NJ Health</span>
+              </div>
+              <div className="flex justify-between items-center text-[11px]">
+                <span className="text-brand-t3 uppercase font-bold tracking-wider">State</span>
+                <span className="text-brand-g5 font-bold bg-brand-g1/30 px-2 py-0.5 rounded border border-brand-g1">
+                  {call.status.toUpperCase()}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-auto pt-8 flex flex-col items-end">
+              <span className="text-brand-t3 text-[10px] font-bold uppercase tracking-widest mb-1">Duration</span>
+              <span className="text-4xl font-serif italic text-brand-g5">
+                {formatDuration(elapsed)}
+              </span>
+            </div>
+          </div>
+        </aside>
+
+        {/* Main Content: Live Activity Timeline */}
+        <main className="flex-1 overflow-y-auto p-10 bg-white">
+          <div className="max-w-5xl mx-auto space-y-8">
+            <div className="flex items-center justify-between">
+              <h2 className="text-3xl font-serif italic text-brand-g3">Live Activity</h2>
+              <div className="bg-brand-t3/10 px-3 py-1 rounded-full flex items-center gap-1.5">
+                <div className="w-1.5 h-1.5 bg-brand-t3 rounded-full" />
+                <span className="text-[11px] font-bold text-brand-t3 uppercase tracking-wider">
+                  {timeline.length} events
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              {timeline.length === 0 && (
+                <div className="h-[400px] flex flex-col items-center justify-center text-brand-t3 gap-4 opacity-50">
+                  <Activity size={48} className="animate-pulse" />
+                  <p className="font-serif italic text-lg">Initializing voice bridge...</p>
+                </div>
+              )}
+
+              {timeline.map((item, idx) => {
+                const isTranscript = item.type === 'TRANSCRIPT';
+                const isInitiated = item.type === 'initiated';
+                const isDecision = item.type === 'decision';
+                const isNavigation = item.type === 'navigating' || item.type === 'answering';
+
+                return (
+                  <div 
+                    key={idx}
+                    className={cn(
+                      "flex gap-6 p-5 rounded-2xl border bg-white shadow-sm transition-all animate-in fade-in slide-in-from-bottom-2 duration-300",
+                      isTranscript ? "border-l-[6px] border-l-blue-400" : 
+                      isInitiated ? "border-l-[6px] border-l-brand-g3" :
+                      isDecision ? "border-l-[6px] border-l-slate-400" :
+                      "border-l-[6px] border-l-amber-400"
                     )}
-                    {call.transcript?.map((line: any, i: number) => (
-                      <div key={i} className={cn(
-                        "flex gap-4 animate-in fade-in slide-in-from-bottom-1 duration-300",
-                        line.sender === 'agent' ? "flex-row" : "flex-row-reverse"
-                      )}>
-                        <div className={cn(
-                          "w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-[10px] font-bold",
-                          line.sender === 'agent' ? "bg-brand-g5 text-white" : "bg-white border border-brand-bdr text-brand-t1"
+                  >
+                    <div className="w-20 pt-1">
+                      <span className="text-[13px] font-medium text-brand-t2">
+                        {new Date(item.timestamp).toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                      </span>
+                    </div>
+
+                    <div className="flex-1 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className={cn(
+                          "px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider",
+                          isTranscript ? "bg-blue-50 text-blue-600 border border-blue-100" :
+                          isInitiated ? "bg-brand-g0 text-brand-g5 border border-brand-g1" :
+                          isDecision ? "bg-slate-50 text-slate-600 border border-slate-200" :
+                          "bg-amber-50 text-amber-600 border border-amber-100"
                         )}>
-                          {line.sender === 'agent' ? 'AI' : 'LD'}
-                        </div>
+                          {item.type.replace('_', ' ')}
+                        </span>
                         <div className={cn(
-                          "p-4 rounded-2xl text-[14px] leading-relaxed shadow-sm max-w-[80%]",
-                          line.sender === 'agent' 
-                            ? "bg-brand-g5 text-white rounded-tl-none" 
-                            : "bg-white text-brand-t1 border border-brand-bdr rounded-tr-none"
-                        )}>
-                          {line.text}
-                          <div className={cn(
-                            "mt-1.5 text-[9px] opacity-60",
-                            line.sender === 'agent' ? "text-right" : "text-left"
-                          )}>
-                             {new Date(line.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                          </div>
-                        </div>
+                          "w-2 h-2 rounded-full",
+                          isTranscript ? "bg-blue-400" :
+                          isInitiated ? "bg-brand-g3" :
+                          isDecision ? "bg-slate-400" :
+                          "bg-amber-400"
+                        )} />
                       </div>
-                    ))}
-                    <div ref={transcriptEndRef} />
-                  </div>
 
-                  <div className="p-5 border-t border-brand-bdr bg-brand-g0/20 text-center">
-                    <p className="text-[11px] text-brand-t3 font-medium flex items-center justify-center gap-2">
-                      <Activity size={12} />
-                      AI reasoning about lead sentiment in background...
-                    </p>
+                      <div className="pt-1">
+                        {isTranscript ? (
+                          <div className="pl-4 border-l-2 border-blue-100 italic text-[14px] text-brand-t1 leading-relaxed py-1">
+                            {item.message}
+                          </div>
+                        ) : isDecision ? (
+                          <p className="text-[14px] text-brand-t1">
+                            <span className="font-bold">WAIT</span> — {item.message}
+                          </p>
+                        ) : (
+                          <p className="text-[14px] text-brand-t1 font-medium">
+                            {item.message}
+                          </p>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-
+                );
+              })}
+              <div ref={timelineEndRef} />
             </div>
           </div>
         </main>
