@@ -1,37 +1,27 @@
+
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { 
   Loader2, 
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { MessageService } from '@/services/message.service';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
 
 const AgentChat: React.FC = () => {
-  const db = useFirestore();
   const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
   const [context, setContext] = useState('');
   const [isSending, setIsSending] = useState(false);
-
-  // Firestore subscription for real-time messages
-  const messagesQuery = useMemoFirebase(() => {
-    if (!db) return null;
-    return query(collection(db, 'messages'), orderBy('created_at', 'desc'), limit(20));
-  }, [db]);
-
-  const { data: conversations, loading } = useCollection(messagesQuery);
+  const [conversations] = useState<any[]>([]); // Static mock for now
 
   const handleSendSms = async () => {
-    if (!phone || !db) return;
+    if (!phone) return;
     setIsSending(true);
     try {
-      await MessageService.sendSms(db, { phone, name, context });
+      await MessageService.sendSms({ phone, name, context });
       setPhone('');
       setName('');
       setContext('');
@@ -52,18 +42,17 @@ const AgentChat: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-[calc(100vh-220px)] min-h-[700px]">
+        {/* Left Column: Conversations */}
         <div className="lg:col-span-2 bg-[#F7F5F1] rounded-[32px] border border-[#E8E4DE] flex flex-col overflow-hidden shadow-sm">
           <div className="p-7 border-b border-[#E8E4DE]">
             <h4 className="text-[10px] font-bold text-[#8BA399] uppercase tracking-[0.2em]">CONVERSATIONS</h4>
           </div>
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
-            {loading ? (
-              <div className="flex justify-center p-4"><Loader2 className="animate-spin text-brand-t3" size={20} /></div>
-            ) : conversations?.length === 0 ? (
+            {conversations.length === 0 ? (
               <p className="text-[13px] text-[#8BA399] text-center mt-4">No conversations yet.</p>
             ) : (
-              conversations?.map((conv) => (
-                <div key={conv.id} className="p-3 bg-white rounded-2xl border border-[#E8E4DE] shadow-sm cursor-pointer hover:bg-brand-g0 transition-colors">
+              conversations.map((conv, idx) => (
+                <div key={idx} className="p-3 bg-white rounded-2xl border border-[#E8E4DE] shadow-sm cursor-pointer hover:bg-brand-g0 transition-colors">
                   <p className="text-[12px] font-bold text-brand-t1">{conv.lead_name || 'Anonymous'}</p>
                   <p className="text-[10px] text-brand-t3 truncate">{conv.phone_number}</p>
                 </div>
@@ -72,10 +61,12 @@ const AgentChat: React.FC = () => {
           </div>
         </div>
 
+        {/* Center Column: Workspace */}
         <div className="lg:col-span-7 bg-[#F7F5F1] rounded-[32px] border border-[#E8E4DE] flex flex-col items-center justify-center text-center p-12 shadow-sm">
           <p className="text-[15px] text-[#8BA399] font-medium">Select or start a conversation</p>
         </div>
 
+        {/* Right Column: Outbound & Stats */}
         <div className="lg:col-span-3 flex flex-col gap-6 overflow-y-auto pr-1">
           <div className="bg-white rounded-[32px] border border-[#E8E4DE] p-7 space-y-6 shadow-sm">
             <h4 className="text-[10px] font-bold text-[#8BA399] uppercase tracking-[0.15em]">START OUTBOUND SMS</h4>
@@ -107,17 +98,15 @@ const AgentChat: React.FC = () => {
               <h4 className="text-[10px] font-bold text-[#8BA399] uppercase tracking-[0.15em]">STATS</h4>
               <h4 className="text-[9px] font-bold text-[#8BA399] uppercase tracking-[0.15em] opacity-60">LIVE DISTRIBUTION</h4>
             </div>
-            
             <div className="flex items-start justify-between">
               <div className="space-y-1">
-                <p className="text-[42px] font-bold text-[#1C2B24] leading-none">{conversations?.length || 0}</p>
+                <p className="text-[42px] font-bold text-[#1C2B24] leading-none">0</p>
                 <p className="text-[9px] font-bold text-[#8BA399] uppercase tracking-widest">TOTAL SESSIONS</p>
               </div>
-              
               <div className="flex-1 max-w-[140px] space-y-3 pt-2">
                 {[
                   { label: 'Active sessions', val: 0 },
-                  { label: 'Total sessions', val: conversations?.length || 0 },
+                  { label: 'Total sessions', val: 0 },
                   { label: 'Leads captured', val: 0 }
                 ].map((s, i) => (
                   <div key={i} className="space-y-1">

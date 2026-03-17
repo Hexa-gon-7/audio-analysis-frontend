@@ -1,6 +1,7 @@
+
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Phone, 
   Loader2, 
@@ -8,40 +9,26 @@ import {
   ClipboardList, 
   Home, 
   BarChart3,
-  Activity,
   ChevronLeft
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CallService } from '@/services/call.service';
-import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
 
 const AgentDialer: React.FC = () => {
-  const db = useFirestore();
   const [isLiveView, setIsLiveView] = useState(false);
   const [isInitiating, setIsInitiating] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [activeCallId, setActiveCallId] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
 
-  // Firestore subscription for the active call
-  const activeCallRef = useMemoFirebase(() => {
-    if (!db || !activeCallId) return null;
-    return doc(db, 'calls', activeCallId);
-  }, [db, activeCallId]);
-
-  const { data: callData } = useDoc(activeCallRef);
-
   const handleInitiateCall = async () => {
-    if (!name || !phone || !db) return;
+    if (!name || !phone) return;
     setIsInitiating(true);
     try {
-      const result = await CallService.initiateCall(db, { name, phone });
+      const result = await CallService.initiateCall({ name, phone });
       if (result.success) {
-        setActiveCallId(result.callId);
         setIsLiveView(true);
       }
     } catch (error) {
@@ -113,13 +100,13 @@ const AgentDialer: React.FC = () => {
               <div className="flex justify-between items-center">
                 <h4 className="text-[10px] font-bold text-brand-t3 uppercase tracking-[0.12em]">Active Call</h4>
                 <span className="bg-brand-g0 text-brand-g5 text-[10px] font-bold px-2.5 py-1 rounded-full border border-brand-g1/50">
-                  {callData?.status?.toUpperCase() || 'ACTIVE'}
+                  ACTIVE
                 </span>
               </div>
               <div className="space-y-4 pt-2">
                 <div className="flex justify-between items-center text-[11px]">
                   <span className="text-brand-t3 uppercase font-bold tracking-wider">Call SID</span>
-                  <span className="text-brand-t1 font-mono truncate max-w-[140px]">{activeCallId}</span>
+                  <span className="text-brand-t1 font-mono truncate max-w-[140px]">static_session_id</span>
                 </div>
                 <div className="flex justify-between items-center text-[11px]">
                   <span className="text-brand-t3 uppercase font-bold tracking-wider">Duration</span>
@@ -141,29 +128,8 @@ const AgentDialer: React.FC = () => {
                   <ChevronLeft size={14} /> Back to Console
                 </Button>
               </div>
-
-              <div className="space-y-4">
-                {(callData?.events || []).map((item: any, idx: number) => (
-                  <div 
-                    key={idx}
-                    className={cn(
-                      "flex gap-6 p-5 rounded-2xl border bg-white shadow-sm animate-in fade-in slide-in-from-bottom-2",
-                      "border-l-[6px] border-l-brand-g3"
-                    )}
-                  >
-                    <div className="w-20 pt-1">
-                      <span className="text-[13px] font-medium text-brand-t2">
-                        {new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                    </div>
-                    <div className="flex-1 space-y-3">
-                      <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-brand-g0 text-brand-g5 border border-brand-g1">
-                        {item.type}
-                      </span>
-                      <p className="text-[14px] text-brand-t1 font-medium">{item.message}</p>
-                    </div>
-                  </div>
-                ))}
+              <div className="h-[400px] flex flex-col items-center justify-center text-brand-t3 gap-4 opacity-50">
+                <p className="font-serif italic text-lg">Waiting for live events...</p>
               </div>
             </div>
           </main>
@@ -238,6 +204,7 @@ const AgentDialer: React.FC = () => {
         </div>
       </div>
 
+      {/* Call Summary Section */}
       <div className="bg-white border border-[#E8E4DE] rounded-[18px] p-8 shadow-sm">
         <div className="flex items-center gap-2 mb-4">
           <CheckCircle2 size={16} className="text-[#3A9E78]" />
@@ -246,6 +213,7 @@ const AgentDialer: React.FC = () => {
         <p className="text-sm font-serif italic text-brand-t3 text-center py-4">Complete a call to see the summary here.</p>
       </div>
 
+      {/* Scheduled Advisor Section */}
       <div className="bg-white border border-[#E8E4DE] rounded-[18px] p-8 shadow-sm">
         <div className="flex items-center gap-2 mb-4">
           <ClipboardList size={16} className="text-brand-g3" />
